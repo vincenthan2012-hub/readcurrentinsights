@@ -152,7 +152,7 @@
   </header>
 
   <section class="panel controls">
-    <div class="chips" id="topicChips" aria-label="话题选择"></div>
+    <div class="chips" id="topicChips" aria-label="话题选择（可多选）"></div>
     <div class="chips" id="langChips" aria-label="原文语言选择"></div>
     <div class="chip-row">
       <span class="chip-label">新闻来源</span>
@@ -299,7 +299,7 @@
   const GRADE_OPTIONS = [["primary","小学"],["junior","初中"],["senior","高中"]];
   const VOICE_KEY="ewr_voice_uri";
   const $ = (s)=>document.querySelector(s);
-  const state = {topic:"", language:"all",
+  const state = {topics:new Set(TOPICS.map(x=>x[0])), language:"all",
     sources:new Set(SOURCE_OPTIONS.map(x=>x[0])),
     levelMode:"", grades:new Set(), cefr:new Set(["B1"]),
     news:[], selected:null, articles:{}, activeLevel:"B1", article:null,
@@ -442,15 +442,33 @@
     finally{ btn.disabled=false; btn.textContent=old; }
   }
 
+  function allTopicsSelected(){
+    return TOPICS.every(([k])=>state.topics.has(k));
+  }
   function renderTopics(){
     const box=$("#topicChips"); box.innerHTML="";
+    const allOn=allTopicsSelected();
     const all=document.createElement("button");
-    all.className="chip"+(state.topic===""?" on":""); all.textContent="全部话题";
-    all.onclick=()=>{state.topic="";renderTopics();loadNews();}; box.appendChild(all);
+    all.type="button";
+    all.className="chip"+(allOn?" on":"");
+    all.textContent="全部话题";
+    all.title=allOn?"已全部选中：点击全部取消":"点击全选";
+    all.onclick=()=>{
+      if(allTopicsSelected()) state.topics=new Set();
+      else state.topics=new Set(TOPICS.map(x=>x[0]));
+      renderTopics(); loadNews();
+    };
+    box.appendChild(all);
     TOPICS.forEach(([k,label])=>{
       const b=document.createElement("button");
-      b.className="chip"+(state.topic===k?" on":""); b.textContent=label;
-      b.onclick=()=>{state.topic=k;renderTopics();loadNews();}; box.appendChild(b);
+      b.type="button";
+      b.className="chip"+(state.topics.has(k)?" on":"");
+      b.textContent=label;
+      b.onclick=()=>{
+        if(state.topics.has(k)) state.topics.delete(k); else state.topics.add(k);
+        renderTopics(); loadNews();
+      };
+      box.appendChild(b);
     });
   }
   function renderLanguages(){
@@ -630,7 +648,11 @@
     status("正在读取原文池…");
     try{
       let path="/api/news"; const q=[];
-      if(state.topic) q.push("topic="+encodeURIComponent(state.topic));
+      if(!state.topics.size){
+        q.push("topics=");
+      }else if(state.topics.size<TOPICS.length){
+        q.push("topics="+encodeURIComponent([...state.topics].join(",")));
+      }
       if(state.language!=="all") q.push("language="+encodeURIComponent(state.language));
       if(!state.sources.size){
         q.push("sources=");
@@ -650,9 +672,11 @@
   }
   function refreshScopeLabel(){
     const src=SOURCE_OPTIONS.filter(([k])=>state.sources.has(k)).map(([,l])=>l);
-    const top=TOPICS.find(([k])=>k===state.topic);
+    const tops=TOPICS.filter(([k])=>state.topics.has(k)).map(([,l])=>l);
     const parts=[];
-    if(top) parts.push("话题："+top[1]);
+    if(!tops.length) parts.push("话题：未选");
+    else if(tops.length<TOPICS.length) parts.push("话题："+tops.join("、"));
+    else parts.push("话题：全部");
     if(state.language!=="all") parts.push(state.language==="zh"?"语言：中文":"语言：英文");
     if(!src.length) parts.push("来源：未选");
     else if(src.length<SOURCE_OPTIONS.length) parts.push("来源："+src.join("、"));
@@ -660,10 +684,10 @@
     return parts.length?parts.join(" · "):"当前筛选条件";
   }
   async function refresh(){
-    if(!state.topic){ toast("请先选择一个话题，再刷新该话题原文"); return; }
+    if(!state.topics.size){ toast("请至少选择一个话题，再按筛选刷新"); return; }
     if(!state.sources.size){ toast("请至少选择一个新闻来源"); return; }
     const btn=$("#refreshBtn"); btn.disabled=true; btn.textContent="抓取中…";
-    const body={topic:state.topic, language:state.language};
+    const body={language:state.language, topics:[...state.topics]};
     if(state.sources.size<SOURCE_OPTIONS.length) body.sources=[...state.sources];
     status("正在按筛选抓取（"+refreshScopeLabel()+"）…");
     try{

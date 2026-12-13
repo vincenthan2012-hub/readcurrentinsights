@@ -32,7 +32,7 @@ py -3 --version
 
 ## 启动
 
-**macOS**：在 Finder 中双击 **`start.command`**（可建替身/快捷方式到桌面）。首次运行会在项目目录创建 `.venv` 并 `pip install`，随后自动打开浏览器。
+**macOS**：在 Finder 中双击 **`start.command`**（可建替身/快捷方式到桌面）。首次运行会有权限问题，请给脚本添加权限。启动后会在项目目录创建 `.venv` 并 `pip install`，随后自动打开浏览器。
 
 **Windows**：双击 **`start.bat`**（可建快捷方式到桌面）。逻辑同上。
 

@@ -32,6 +32,8 @@ CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
 os.makedirs(AUDIO_DIR, exist_ok=True)
 
 app = Flask(__name__, static_folder=None)
+_db_lock = threading.RLock()
+_DB_BUSY_MS = 30000
 
 # ---------------------------------------------------------------- 常量
 LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
@@ -201,8 +203,10 @@ def public_config(cfg):
 
 # ---------------------------------------------------------------- 数据库
 def db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=_DB_BUSY_MS / 1000.0)
     conn.row_factory = sqlite3.Row
+    conn.execute(f"PRAGMA busy_timeout={_DB_BUSY_MS}")
+    conn.execute("PRAGMA journal_mode=WAL")
     return conn
 
 def init_db():
@@ -536,42 +540,53 @@ def fetch_full_text(url, language):
 
 def ensure_full_text(news_id):
     """若该条尚未抓全文，则抓取并写回，返回最新记录 dict。"""
-    conn = db()
-    r = conn.execute("SELECT * FROM news WHERE id=?", (news_id,)).fetchone()
-    if not r:
+    with _db_lock:
+        conn = db()
+        row = conn.execute("SELECT * FROM news WHERE id=?", (news_id,)).fetchone()
         conn.close()
+    if not row:
         return None
-    raw_now = r["raw_text"] or ""
-    title = r["title"] or ""
-    need_fetch = (not r["full_fetched"]) or (not text_quality_ok(raw_now, title))
-    if need_fetch:
-        url = r["url"] or ""
-        if url.startswith("juhe:"):
-            text, ok = "", False
-        else:
-            resolved = resolve_article_url(url)
-            if resolved != url and resolved.startswith("http"):
-                conn.execute("UPDATE news SET url=? WHERE id=?", (resolved, news_id))
-                conn.commit()
-                url = resolved
-            text, ok = fetch_full_text(url, r["language"] or "en")
-        if ok and text_quality_ok(text, title):
-            conn.execute("UPDATE news SET raw_text=?, full_fetched=1 WHERE id=?", (text, news_id))
-            conn.commit()
-        elif text_quality_ok(raw_now, title):
-            conn.execute("UPDATE news SET full_fetched=1 WHERE id=?", (news_id,))
-            conn.commit()
-        else:
-            cleaned = html_fragment_to_text(raw_now)
-            if text_quality_ok(cleaned, title):
-                conn.execute("UPDATE news SET raw_text=?, full_fetched=1 WHERE id=?", (cleaned, news_id))
+    snap = dict(row)
+    raw_now = snap["raw_text"] or ""
+    title = snap["title"] or ""
+    need_fetch = (not snap["full_fetched"]) or (not text_quality_ok(raw_now, title))
+    if not need_fetch:
+        return row_to_dict(snap)
+
+    url = snap["url"] or ""
+    lang = snap["language"] or "en"
+    resolved_url = url
+    if url.startswith("juhe:"):
+        text, ok = "", False
+    else:
+        resolved = resolve_article_url(url)
+        if resolved != url and resolved.startswith("http"):
+            resolved_url = resolved
+        text, ok = fetch_full_text(resolved_url, lang)
+
+    with _db_lock:
+        conn = db()
+        try:
+            if resolved_url != url and resolved_url.startswith("http"):
+                conn.execute("UPDATE news SET url=? WHERE id=?", (resolved_url, news_id))
+            if ok and text_quality_ok(text, title):
+                conn.execute(
+                    "UPDATE news SET raw_text=?, full_fetched=1 WHERE id=?", (text, news_id))
+            elif text_quality_ok(raw_now, title):
+                conn.execute("UPDATE news SET full_fetched=1 WHERE id=?", (news_id,))
             else:
-                conn.execute("UPDATE news SET raw_text=?, full_fetched=0 WHERE id=?", (title, news_id))
+                cleaned = html_fragment_to_text(raw_now)
+                if text_quality_ok(cleaned, title):
+                    conn.execute(
+                        "UPDATE news SET raw_text=?, full_fetched=1 WHERE id=?", (cleaned, news_id))
+                else:
+                    conn.execute(
+                        "UPDATE news SET raw_text=?, full_fetched=0 WHERE id=?", (title, news_id))
             conn.commit()
-        r = conn.execute("SELECT * FROM news WHERE id=?", (news_id,)).fetchone()
-    result = row_to_dict(r)
-    conn.close()
-    return result
+            row = conn.execute("SELECT * FROM news WHERE id=?", (news_id,)).fetchone()
+            return row_to_dict(row)
+        finally:
+            conn.close()
 
 
 def refresh_topic(topic, source_kinds=None, language=None):
@@ -584,8 +599,10 @@ def refresh_topic(topic, source_kinds=None, language=None):
     lang_filter = (language or "all").strip()
     if lang_filter == "all":
         lang_filter = None
-    conn = db()
-    existing = {r["url"] for r in conn.execute("SELECT url FROM news WHERE url IS NOT NULL")}
+    with _db_lock:
+        conn = db()
+        existing = {r["url"] for r in conn.execute("SELECT url FROM news WHERE url IS NOT NULL")}
+        conn.close()
     added, stats = 0, []
     provider_caps = {"cgtn": 3, "googlenews": 3, "cn": 2, "npr": 4}
     provider_counts = {k: 0 for k in provider_caps}
@@ -594,19 +611,26 @@ def refresh_topic(topic, source_kinds=None, language=None):
         nonlocal added
         cap = provider_caps.get(provider, 3)
         n = 0
-        for it in items:
-            if provider_counts[provider] >= cap or added >= 10:
-                break
-            cur = conn.execute("""INSERT OR IGNORE INTO news
-                (title,topic,topic_label,url,source,published,summary,raw_text,language,origin,created_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)""", (
-                it["title"], topic, TOPIC_LABELS.get(topic, topic), it["url"], it["source"],
-                it.get("published", ""), it["raw_text"][:320], it["raw_text"],
-                it["language"], origin, datetime.now(timezone.utc).isoformat()))
-            if cur.rowcount:
-                added += 1
-                provider_counts[provider] += 1
-                n += 1
+        with _db_lock:
+            conn = db()
+            try:
+                for it in items:
+                    if provider_counts[provider] >= cap or added >= 10:
+                        break
+                    cur = conn.execute("""INSERT OR IGNORE INTO news
+                        (title,topic,topic_label,url,source,published,summary,raw_text,language,origin,created_at)
+                        VALUES (?,?,?,?,?,?,?,?,?,?,?)""", (
+                        it["title"], topic, TOPIC_LABELS.get(topic, topic), it["url"], it["source"],
+                        it.get("published", ""), it["raw_text"][:320], it["raw_text"],
+                        it["language"], origin, datetime.now(timezone.utc).isoformat()))
+                    if cur.rowcount:
+                        added += 1
+                        provider_counts[provider] += 1
+                        existing.add(it["url"])
+                        n += 1
+                conn.commit()
+            finally:
+                conn.close()
         return n
 
     for provider, fid, name, lang in feeds:
@@ -658,9 +682,10 @@ def refresh_topic(topic, source_kinds=None, language=None):
             items = rss_items_for_topic(xml_text, name, lang, topic, existing, limit=5)
             stats.append({"source": name, "ok": True, "candidates": len(items), "origin": "cn", "fallback": True})
             _insert_batch("cn", items, "rss")
-    conn.commit()
-    total = conn.execute("SELECT COUNT(*) FROM news").fetchone()[0]
-    conn.close()
+    with _db_lock:
+        conn = db()
+        total = conn.execute("SELECT COUNT(*) FROM news").fetchone()[0]
+        conn.close()
     return {
         "ok": True, "topic": topic, "added": added, "stats": stats, "totalInPool": total,
         "fetchedAt": datetime.now(timezone.utc).isoformat(),
@@ -944,9 +969,20 @@ def api_sources():
         "sources": [{"key": k, "label": v} for k, v in SOURCE_KIND_LABELS.items()],
     })
 
+def _parse_topics_filter():
+    """Query: topics=a,b 或兼容旧参数 topic=a；未传则不限话题。"""
+    if "topics" in request.args:
+        raw = (request.args.get("topics") or "").strip()
+        return {s.strip() for s in raw.split(",") if s.strip()} if raw else set()
+    topic = (request.args.get("topic") or "").strip()
+    if topic:
+        return {topic}
+    return None
+
+
 @app.route("/api/news")
 def api_news():
-    topic = (request.args.get("topic") or "").strip()
+    allowed_topics = _parse_topics_filter()
     lang = (request.args.get("language") or "all").strip()
     if "sources" in request.args:
         sources_raw = (request.args.get("sources") or "").strip()
@@ -961,11 +997,13 @@ def api_news():
     def _visible(r):
         if allowed_sources is not None and r.get("sourceKind") not in allowed_sources:
             return False
-        if topic and r["topic"] != topic:
+        if allowed_topics is not None and r["topic"] not in allowed_topics:
             return False
-        if topic and r["language"] == "zh" and r.get("origin") not in ("googlenews", "chinadaily", "seed", "demo"):
+        if allowed_topics is not None and r["language"] == "zh" and r.get("origin") not in (
+                "googlenews", "chinadaily", "seed", "demo"):
             body = (r.get("summary") or r.get("rawText") or "")
-            if topic_relevance(topic, r.get("title", ""), body) < TOPIC_MIN_SCORE:
+            rt = r["topic"] or ""
+            if topic_relevance(rt, r.get("title", ""), body) < TOPIC_MIN_SCORE:
                 return False
         if lang != "all" and r["language"] != lang:
             return False
@@ -986,15 +1024,43 @@ def api_news_one(news_id):
 @app.route("/api/refresh", methods=["POST"])
 def api_refresh():
     body = request.get_json(silent=True) or {}
-    topic = (body.get("topic") or "").strip()
-    if topic not in FEEDS:
+    topics_raw = body.get("topics")
+    if topics_raw is not None:
+        if not isinstance(topics_raw, list):
+            topics_raw = [topics_raw]
+        topics = [str(t).strip() for t in topics_raw if str(t).strip() in FEEDS]
+    else:
+        topic = (body.get("topic") or "").strip()
+        topics = [topic] if topic in FEEDS else []
+    if not topics:
         return jsonify({"ok": False, "error": "TOPIC_REQUIRED"})
     sources = body.get("sources")
     if sources is not None and not isinstance(sources, list):
         sources = [sources]
     language = (body.get("language") or "all").strip()
     try:
-        return jsonify(refresh_topic(topic, source_kinds=sources, language=language))
+        added = 0
+        stats = []
+        last = None
+        for topic in topics:
+            last = refresh_topic(topic, source_kinds=sources, language=language)
+            added += last.get("added", 0)
+            for s in last.get("stats") or []:
+                entry = dict(s)
+                entry["topic"] = topic
+                stats.append(entry)
+        total = last.get("totalInPool", 0) if last else 0
+        return jsonify({
+            "ok": True,
+            "topics": topics,
+            "topic": topics[0] if len(topics) == 1 else None,
+            "added": added,
+            "stats": stats,
+            "totalInPool": total,
+            "fetchedAt": datetime.now(timezone.utc).isoformat(),
+            "filteredLanguage": last.get("filteredLanguage") if last else None,
+            "filteredSources": last.get("filteredSources") if last else None,
+        })
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)[:200]})
 
