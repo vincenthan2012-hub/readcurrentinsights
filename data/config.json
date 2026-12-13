@@ -1,0 +1,8 @@
+{
+  "base_url": "https://api.siliconflow.cn/v1",
+  "model": "Pro/deepseek-ai/DeepSeek-V3",
+  "api_key": "pk-fjwiajmcnsrrsxyzxylswnimkmnuagapbzqbmpfvpfgdbcgr",
+  "juhe_key": "c23dc6391200d279646438e931394818",
+  "temperature": 0.7,
+  "system_prompt": ""
+}

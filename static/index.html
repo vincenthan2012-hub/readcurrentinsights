@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>英语时文阅读工作台 · 本地版</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --paper:#fffdf8; --ink:#1e2430; --muted:#6b7280;
+    --line:#e4e8f0; --brand:#1f5fbf; --brand-soft:#e8f0ff; --accent:#d97706;
+    --hl:#fff2b8; --hl-line:#e0a800; --green:#0f8a6a; --shadow:0 2px 12px rgba(25,42,70,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  img,svg,canvas,iframe{max-width:100%}
+  button,select,input,textarea{font:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1440px;margin:0 auto;padding:20px 22px 48px}
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  header.top h1{font-size:23px;margin:0;letter-spacing:.2px}
+  header.top .sub{color:var(--muted);font-size:13px}
+  header.top .spacer{flex:1}
+  .aistate{font-size:12px;border-radius:999px;padding:4px 11px;font-weight:600;background:#fef3c7;color:#92400e}
+  .aistate.on{background:#d1fae5;color:#065f46}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  .controls{padding:16px 18px;margin:16px 0 12px}
+  .row{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:150px}
+  .field label{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.3px}
+  select,input[type=text],input[type=password],input[type=number],textarea{background:#fff;border:1px solid #cfd7e5;border-radius:9px;padding:9px 11px;color:var(--ink);min-height:42px;font-size:14px}
+  select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' stroke='%236b7280' fill='none' stroke-width='1.6'/></svg>");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+  .chip{border:1px solid #cfd7e5;background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;color:#40506b;transition:.15s}
+  .chip:hover{border-color:var(--brand);color:var(--brand)}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .chip.lang.on{background:var(--green);border-color:var(--green)}
+  .chip.src.on{background:#6d28d9;border-color:#6d28d9}
+  .chip.grade.on{background:#b45309;border-color:#b45309}
+  .chip.lvl.on{background:var(--brand);border-color:var(--brand)}
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 2px}
+  .chip-label{font-size:12px;color:var(--muted);font-weight:600;flex:0 0 auto;min-width:7.5em}
+  .chip-row .chips{margin:0;flex:1}
+  #levelSwitch{margin:0;flex-wrap:wrap}
+  .diff-row{align-items:flex-end;gap:14px 18px}
+  .diff-mode-field{min-width:148px;flex:0 0 auto}
+  .diff-chips-wrap{flex:1;min-width:min(100%,280px);display:none}
+  .diff-chips-wrap.on{display:block}
+  .diff-chips-wrap .chips{margin:0}
+  .btn{border:1px solid #cfd7e5;background:#fff;border-radius:9px;padding:9px 14px;font-size:13px;font-weight:600;color:#334155;min-height:42px}
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .sourcebar{padding:14px 16px;margin-bottom:12px}
+  .sourcebar .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .sourcebar .hd h2{font-size:14px;margin:0}
+  .sourcebar .hint{color:var(--muted);font-size:12px}
+  .newslist{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow-y:auto;padding-right:4px}
+  .newscard{flex:0 0 auto;border:2px solid transparent;border-radius:11px;background:#fff;overflow:hidden;transition:border-color .15s,box-shadow .15s,background .15s;position:relative}
+  .newscard:hover{border-color:#b8cff0;box-shadow:0 2px 10px rgba(31,95,191,.06)}
+  .newscard.on{border-color:var(--brand);background:linear-gradient(105deg,rgba(232,240,255,.95) 0%,#fff 42%);
+    box-shadow:0 0 0 3px rgba(31,95,191,.22),0 8px 24px rgba(31,95,191,.14)}
+  .newscard.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--brand);border-radius:9px 0 0 9px}
+  .newscard.on .t{color:#134a9e}
+  .nc-head{display:flex;gap:12px;align-items:flex-start;padding:11px 13px 11px 16px;cursor:pointer;width:100%;border:0;background:none;text-align:left;color:inherit}
+  .nc-main{flex:1;min-width:0}
+  .newscard .t{font-weight:650;font-size:14px;line-height:1.45}
+  .newscard .m{color:var(--muted);font-size:11.5px;margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .newscard .x{font-size:12px;color:#6b7280;margin-top:6px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .tag{font-size:10.5px;border-radius:5px;padding:1px 6px;background:#eef2f8;color:#52627c}
+  .tag.en{background:#e8f0ff;color:var(--brand)}
+  .tag.zh{background:#e9f7ef;color:var(--green)}
+  .tag.full{background:#fef3c7;color:#92400e}
+  .nc-actions{display:flex;gap:9px;flex-wrap:wrap;padding:0 13px 11px;align-items:center;border-top:1px solid #f0f3f8}
+  .nc-actions .btn{min-height:36px;font-size:12.5px;padding:7px 12px}
+  .art-tools select#voiceSel{min-width:min(220px,42vw);max-width:280px;min-height:42px;padding:8px 30px 8px 11px;font-size:13px}
+  .status{margin:10px 0 0;color:var(--muted);font-size:12.5px;min-height:20px}
+  .result-wrap{display:none;margin-top:14px;padding:0;overflow:hidden}
+  .result-wrap.on{display:block}
+  .result-wrap .workspace-inner{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(290px,1fr);align-items:start;min-height:200px}
+  .result-wrap .pane{padding:20px 24px;min-width:0;background:transparent;border:0;box-shadow:none;border-radius:0}
+  .result-wrap .article-col{border-right:1px solid var(--line)}
+  .pane{padding:20px 24px;min-width:0}
+  .pane h2{font-size:14px;margin:0 0 10px;color:#334155}
+  .art-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .badge{font-size:12px;border-radius:999px;background:var(--brand-soft);color:var(--brand);padding:3px 10px;font-weight:600}
+  .badge.grey{background:#eef2f8;color:#52627c}
+  .badge.ai{background:#ede9fe;color:#6d28d9}
+  .spacer{flex:1}
+  .paper{background:var(--paper);border:1px solid #eee6d6;border-radius:12px;padding:26px 30px}
+  [contenteditable=true]{outline:2px dashed #93b4e6;outline-offset:4px;border-radius:4px}
+  #artTitle{font-family:Georgia,"Times New Roman",serif;font-size:27px;line-height:1.3;margin:0 0 8px}
+  #artMeta{color:var(--muted);font-size:12.5px;margin-bottom:20px}
+  #artBody p{font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.85;margin:0 0 15px}
+  .hl{background:var(--hl);border-bottom:2px solid var(--hl-line);border-radius:3px;padding:0 1px;cursor:help}
+  .trans{border-top:1px dashed #ddd;margin-top:20px;padding-top:16px;display:none}
+  .trans.on{display:block}
+  .trans h3{font-size:13px;color:var(--muted);margin:0 0 10px}
+  .trans p{color:#4b5563;font-size:15px;line-height:1.9;margin:0 0 10px}
+  .side-sec{margin-bottom:22px}
+  .side-sec h2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .mini{font-size:11.5px;color:var(--muted);font-weight:400}
+  .langsw{display:inline-flex;border:1px solid #cfd7e5;border-radius:8px;overflow:hidden}
+  .langsw button{border:0;background:#fff;padding:4px 10px;font-size:12px;color:#52627c}
+  .langsw button.on{background:var(--brand);color:#fff}
+  .vitem{border-bottom:1px solid #eef1f6;padding:9px 0}
+  .vitem:last-child{border-bottom:0}
+  .vw{font-weight:700;font-size:14.5px;font-family:Georgia,serif}
+  .vw .ip{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
+  .vw .lv{font-size:10px;color:var(--accent);border:1px solid #f0d6a8;border-radius:4px;padding:0 4px;margin-left:6px}
+  .vd{font-size:13px;color:#4b5563;margin-top:3px}
+  .phr{font-family:Georgia,serif;font-weight:600;font-size:14px}
+  .ol{list-style:none;padding:0;margin:0;counter-reset:ol}
+  .ol li{position:relative;padding:8px 0 8px 30px;border-bottom:1px solid #eef1f6;font-size:13.5px;color:#374151;counter-increment:ol}
+  .ol li:before{content:counter(ol);position:absolute;left:0;top:8px;width:20px;height:20px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:11px;font-weight:700;text-align:center;line-height:20px}
+  .ol .zh{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;z-index:30;opacity:0;pointer-events:none;transition:.2s;max-width:90vw}
+  .toast.on{opacity:1}
+  /* AI 设置弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:16px;width:min(560px,100%);max-height:90vh;overflow:auto;box-shadow:0 24px 64px rgba(0,0,0,.25)}
+  .modal .mh{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
+  .modal .mh h3{margin:0;font-size:16px}
+  .modal .mh button{border:0;background:none;font-size:22px;line-height:1;color:var(--muted)}
+  .modal .mb{padding:20px 22px}
+  .modal .fld{margin-bottom:14px}
+  .modal .fld label{display:block;font-size:12.5px;color:#334155;font-weight:600;margin-bottom:5px}
+  .modal .fld input,.modal .fld textarea{width:100%}
+  .modal .fld textarea{min-height:80px;resize:vertical}
+  .modal .hint{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .modal .mf{display:flex;gap:10px;align-items:center;padding:16px 22px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .modal .mf .spacer{flex:1}
+  @media (max-width:960px){
+    .result-wrap .workspace-inner{grid-template-columns:1fr}
+    .result-wrap .article-col{border-right:0;border-bottom:1px solid var(--line)}
+    .field{min-width:130px}
+    .paper{padding:20px}
+    .wrap{padding:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>英语时文阅读工作台</h1>
+    <span class="sub">最新原文筛选 · 真实 AI 分级改写 · 编辑并导出独立网页</span>
+    <span class="spacer"></span>
+    <span class="aistate" id="aiState">AI 未配置</span>
+    <button class="btn" id="aiBtn">⚙ AI 设置</button>
+  </header>
+
+  <section class="panel controls">
+    <div class="chips" id="topicChips" aria-label="话题选择"></div>
+    <div class="chips" id="langChips" aria-label="原文语言选择"></div>
+    <div class="chip-row">
+      <span class="chip-label">新闻来源</span>
+      <div class="chips" id="sourceChips" aria-label="新闻来源（可多选）"></div>
+    </div>
+    <div class="row diff-row">
+      <div class="field diff-mode-field">
+        <label for="diffModeSel">改写难度</label>
+        <select id="diffModeSel" aria-label="按年级或按 CEFR">
+          <option value="">请选择方式…</option>
+          <option value="grade">按年级选择</option>
+          <option value="cefr">按 CEFR 选择</option>
+        </select>
+      </div>
+      <div class="diff-chips-wrap" id="diffOptionsRow">
+        <div class="chips" id="diffOptionChips" aria-label="难度选项（可多选）"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="lengthSel">文章长度（words）</label>
+        <select id="lengthSel">
+          <option value="100">100</option><option value="200" selected>200</option>
+          <option value="300">300</option><option value="400">400</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn" id="refreshBtn" title="仅抓取当前话题、来源与语言筛选">按筛选刷新</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel sourcebar">
+    <div class="hd">
+      <h2>原文池 · <span id="poolCount">0</span> 篇</h2>
+      <span class="hint">按发布时间倒序 · 载入后会自动抓全文更新字数 · 点击选中 · 未标「已抓全文」时为约数</span>
+    </div>
+    <div class="newslist" id="newsList"></div>
+    <div class="status" id="status">正在连接本地服务…</div>
+  </section>
+
+  <section class="panel result-wrap" id="resultWrap" aria-hidden="true">
+    <div class="workspace-inner">
+      <section class="pane article-col">
+        <h2>改写文章</h2>
+        <div class="art-tools">
+          <div class="chips" id="levelSwitch" aria-label="难度版本切换" style="display:none"></div>
+          <span class="badge" id="levelBadge">B1</span>
+          <span class="badge grey" id="countBadge">0 words</span>
+          <span class="badge grey" id="originBadge">—</span>
+          <span class="badge ai" id="aiBadge" style="display:none">AI 改写</span>
+          <span class="spacer"></span>
+          <select id="voiceSel" title="朗读音色（Edge TTS）"><option value="">加载音色中…</option></select>
+          <button class="btn" id="speakBtn">朗读</button>
+          <button class="btn" id="downloadAudioBtn" title="下载 mp3 并用于导出 HTML">下载音频</button>
+          <button class="btn" id="editBtn">编辑</button>
+          <button class="btn primary" id="exportBtn">导出独立 HTML</button>
+        </div>
+        <div class="paper" id="paper">
+          <h1 id="artTitle" contenteditable="false"></h1>
+          <div id="artMeta">—</div>
+          <div id="artBody"></div>
+          <div class="trans" id="transBlock">
+            <h3>全文参考译文（对应当前改写版本）</h3>
+            <div id="transBody"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="pane side-col">
+        <div class="side-sec">
+          <h2>重点词汇与短语
+            <span class="langsw" id="langSw">
+              <button data-lang="zh" class="on">中文解释</button>
+              <button data-lang="en">English</button>
+            </span>
+          </h2>
+          <div id="vocabList" class="mini">生成文章后显示</div>
+          <div id="phraseList" style="margin-top:8px"></div>
+        </div>
+        <div class="side-sec">
+          <h2>全文要点 Outline</h2>
+          <ol class="ol" id="outlineList"></ol>
+        </div>
+        <div class="side-sec">
+          <h2>阅读设置</h2>
+          <label class="mini"><input type="checkbox" id="transToggle"> 显示全文翻译（默认关闭）</label>
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- AI 设置弹窗 -->
+<div class="mask" id="aiMask">
+  <div class="modal">
+    <div class="mh"><h3>AI 改写设置（OpenAI 兼容接口）</h3><button id="aiClose">×</button></div>
+    <div class="mb">
+      <div class="fld">
+        <label for="cfgBase">API 地址（Base URL，到 /v1 即可）</label>
+        <input type="text" id="cfgBase" placeholder="https://api.deepseek.com/v1">
+        <div class="hint">支持 OpenAI / DeepSeek / 智谱 / 通义 / Moonshot / 硅基流动 / Ollama 等兼容接口</div>
+      </div>
+      <div class="fld">
+        <label for="cfgModel">模型名</label>
+        <input type="text" id="cfgModel" placeholder="deepseek-chat">
+      </div>
+      <div class="fld">
+        <label for="cfgKey">API 密钥</label>
+        <input type="password" id="cfgKey" placeholder="sk-...（留空则保留原密钥）">
+        <div class="hint" id="keyMask"></div>
+      </div>
+      <div class="fld">
+        <label for="cfgTemp">温度（temperature）</label>
+        <input type="number" id="cfgTemp" min="0" max="2" step="0.1" value="0.7">
+      </div>
+      <div class="fld">
+        <label for="cfgPrompt">附加指令（可选，追加到内置改写规则之后）</label>
+        <textarea id="cfgPrompt" placeholder="例如：多用短句，适合初中生阅读"></textarea>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn" id="aiTest">测试连接</button>
+      <span class="spacer"></span>
+      <button class="btn" id="aiCancel">取消</button>
+      <button class="btn primary" id="aiSave">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const TOPICS = [
+    ["culture","传统文化"],["people","人物风采"],["sports","体育健康"],["society","社会热点"],
+    ["tech","科技创新"],["environment","环境保护"],["growth","个人成长"],["business","商业动态"]
+  ];
+  const LANGS = [["all","全部语言"],["en","英文原文"],["zh","中文原文"]];
+  const GRADE_EXPAND = {primary:["A1","A2"], junior:["A2","B1"], senior:["B1","B2"]};
+  const CEFR_LEVELS = ["A1","A2","B1","B2","C1","C2"];
+  const SOURCE_OPTIONS = [["cgtn","CGTN"],["googlenews","Google News"],["cn","中新网"],["npr","NPR"]];
+  const GRADE_OPTIONS = [["primary","小学"],["junior","初中"],["senior","高中"]];
+  const VOICE_KEY="ewr_voice_uri";
+  const $ = (s)=>document.querySelector(s);
+  const state = {topic:"", language:"all",
+    sources:new Set(SOURCE_OPTIONS.map(x=>x[0])),
+    levelMode:"", grades:new Set(), cefr:new Set(["B1"]),
+    news:[], selected:null, articles:{}, activeLevel:"B1", article:null,
+    explainLang:"zh", editing:false, voice:"", audio:null, audioCache:{}, toastTimer:null, aiCfg:null};
+
+  async function api(path, opts){
+    opts = opts || {};
+    const init = {method: opts.method || "GET"};
+    if(opts.body){ init.headers={"Content-Type":"application/json"}; init.body=JSON.stringify(opts.body); }
+    let r;
+    try{ r = await fetch(path, init); }
+    catch(e){ throw new Error("无法连接本地服务，请确认 app.py 正在运行"); }
+    const ct = r.headers.get("content-type")||"";
+    if(ct.indexOf("application/json")<0){ return await r.text(); }
+    const data = await r.json();
+    if(r.ok === false || (data && data.ok === false)) throw new Error((data&&data.error)||("请求失败 "+r.status));
+    return data;
+  }
+  function toast(msg){
+    const t=$("#toast"); t.textContent=msg; t.classList.add("on");
+    clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>t.classList.remove("on"),2800);
+  }
+  function status(msg){ $("#status").textContent = msg; }
+  function setResultVisible(on){
+    const wrap=$("#resultWrap");
+    if(!wrap) return;
+    wrap.classList.toggle("on", !!on);
+    wrap.setAttribute("aria-hidden", on?"false":"true");
+    if(on) wrap.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function sourceBodyWords(n){
+    if(n&&n.bodyWordCount!=null) return n.bodyWordCount;
+    const t=(n&&(n.rawText||n.summary))||"";
+    if((n&&n.language)==="zh") return t.replace(/\s/g,"").length;
+    return (t.match(/[A-Za-z0-9''\u2019-]+/g)||[]).length;
+  }
+  function sourceCountLabel(n){
+    const c=sourceBodyWords(n);
+    const unit=n&&n.language==="zh"?" 字":" words";
+    if(n&&!n.fullFetched) return "约 "+c+unit;
+    return c+unit;
+  }
+  function applyNewsItem(item){
+    if(!item||item.id==null) return;
+    const id=String(item.id);
+    const idx=state.news.findIndex(x=>String(x.id)===id);
+    if(idx>=0) state.news[idx]=Object.assign({}, state.news[idx], item);
+    if(state.selected&&String(state.selected.id)===id) state.selected=Object.assign({}, state.selected, item);
+  }
+  async function fetchNewsItem(id){
+    const d=await api("/api/news/"+encodeURIComponent(id));
+    const item=d.item;
+    if(item) applyNewsItem(item);
+    return item;
+  }
+  async function prefetchPoolFullText(){
+    const pending=state.news.filter(n=>!n.fullFetched&&n.url
+      &&!n.url.startsWith("demo:")&&!n.url.startsWith("juhe:"));
+    if(!pending.length) return;
+    status("正在为 "+pending.length+" 条原文抓取全文以更新字数…");
+    let nOk=0;
+    for(let i=0;i<pending.length;i++){
+      try{
+        const item=await fetchNewsItem(pending[i].id);
+        if(item&&item.fullFetched) nOk++;
+      }catch(_){ /* 单条失败继续 */ }
+      renderNews();
+    }
+    status(nOk?("原文池已更新全文（"+nOk+"/"+pending.length+" 条）"):"部分原文未能抓取全文，字数可能仍为摘录");
+  }
+  function patchNewsFromRewrite(data, newsId){
+    if(!data||newsId==null) return;
+    const patch={};
+    if(data.fullFetched!=null) patch.fullFetched=!!data.fullFetched;
+    if(data.sourceBodyWordCount!=null) patch.bodyWordCount=data.sourceBodyWordCount;
+    if(!Object.keys(patch).length) return;
+    const id=String(newsId);
+    const idx=state.news.findIndex(x=>String(x.id)===id);
+    if(idx<0) return;
+    state.news[idx]=Object.assign({}, state.news[idx], patch);
+    if(state.selected&&String(state.selected.id)===id) state.selected=Object.assign({}, state.selected, patch);
+    renderNews();
+  }
+  function audioCacheKey(){
+    const a=state.article, n=state.selected;
+    if(!a||!n) return "";
+    return n.id+"::"+state.activeLevel+"::"+(a.wordCount||0);
+  }
+  function updateDownloadAudioBtn(){
+    const btn=$("#downloadAudioBtn"); if(!btn) return;
+    const hit=state.audioCache[audioCacheKey()];
+    btn.textContent=hit?"音频已就绪":"下载音频";
+    btn.title=hit?"已下载，导出 HTML 将嵌入此音频":"合成 mp3 并用于导出 HTML";
+  }
+
+  // ---- AI 设置 ----
+  function renderAIState(){
+    const ready = state.aiCfg && state.aiCfg.ready;
+    const el=$("#aiState");
+    el.textContent = ready ? ("AI 已就绪 · "+state.aiCfg.model) : "AI 未配置（规则改写）";
+    el.classList.toggle("on", !!ready);
+  }
+  async function loadConfig(){
+    try{
+      const d=await api("/api/config"); state.aiCfg=d.config; renderAIState();
+    }catch(e){ /* ignore */ }
+  }
+  function openAI(){
+    const c=state.aiCfg||{};
+    $("#cfgBase").value=c.base_url||"";
+    $("#cfgModel").value=c.model||"";
+    $("#cfgKey").value="";
+    $("#keyMask").textContent=c.api_key_set?("当前密钥："+c.api_key_masked):"尚未设置密钥";
+    $("#cfgTemp").value=c.temperature!=null?c.temperature:0.7;
+    $("#cfgPrompt").value=c.system_prompt||"";
+    $("#aiMask").classList.add("show");
+  }
+  function closeAI(){ $("#aiMask").classList.remove("show"); }
+  async function saveAI(){
+    const body={base_url:$("#cfgBase").value.trim(), model:$("#cfgModel").value.trim(),
+      temperature:Number($("#cfgTemp").value)||0.7, system_prompt:$("#cfgPrompt").value};
+    const key=$("#cfgKey").value.trim(); if(key) body.api_key=key;
+    try{
+      const d=await api("/api/config",{method:"POST",body});
+      state.aiCfg=d.config; renderAIState(); closeAI(); toast("设置已保存到本机");
+    }catch(e){ toast(e.message); }
+  }
+  async function testAI(){
+    const btn=$("#aiTest"); const old=btn.textContent; btn.disabled=true; btn.textContent="测试中…";
+    // 先保存当前填写，再测试
+    const body={base_url:$("#cfgBase").value.trim(), model:$("#cfgModel").value.trim()};
+    const key=$("#cfgKey").value.trim(); if(key) body.api_key=key;
+    try{
+      await api("/api/config",{method:"POST",body});
+      const d=await api("/api/test-ai",{method:"POST",body:{}});
+      toast("连接成功："+(d.reply||"OK"));
+      state.aiCfg=(await api("/api/config")).config; renderAIState();
+    }catch(e){ toast("测试失败："+e.message); }
+    finally{ btn.disabled=false; btn.textContent=old; }
+  }
+
+  function renderTopics(){
+    const box=$("#topicChips"); box.innerHTML="";
+    const all=document.createElement("button");
+    all.className="chip"+(state.topic===""?" on":""); all.textContent="全部话题";
+    all.onclick=()=>{state.topic="";renderTopics();loadNews();}; box.appendChild(all);
+    TOPICS.forEach(([k,label])=>{
+      const b=document.createElement("button");
+      b.className="chip"+(state.topic===k?" on":""); b.textContent=label;
+      b.onclick=()=>{state.topic=k;renderTopics();loadNews();}; box.appendChild(b);
+    });
+  }
+  function renderLanguages(){
+    const box=$("#langChips"); box.innerHTML="";
+    LANGS.forEach(([k,label])=>{
+      const b=document.createElement("button");
+      b.className="chip lang"+(state.language===k?" on":""); b.textContent=label;
+      b.onclick=()=>{state.language=k;renderLanguages();loadNews();}; box.appendChild(b);
+    });
+  }
+  function allSourcesSelected(){
+    return SOURCE_OPTIONS.every(([k])=>state.sources.has(k));
+  }
+  function renderSourceChips(){
+    const box=$("#sourceChips"); box.innerHTML="";
+    const allOn=allSourcesSelected();
+    const allBtn=document.createElement("button");
+    allBtn.type="button";
+    allBtn.className="chip src all"+(allOn?" on":"");
+    allBtn.textContent="All";
+    allBtn.title=allOn?"已全部选中：点击全部取消":"点击全选";
+    allBtn.onclick=()=>{
+      if(allSourcesSelected()){
+        state.sources=new Set();
+      }else{
+        state.sources=new Set(SOURCE_OPTIONS.map(x=>x[0]));
+      }
+      renderSourceChips(); loadNews();
+    };
+    box.appendChild(allBtn);
+    SOURCE_OPTIONS.forEach(([k,label])=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.className="chip src"+(state.sources.has(k)?" on":"");
+      b.textContent=label;
+      b.onclick=()=>{
+        if(state.sources.has(k)) state.sources.delete(k); else state.sources.add(k);
+        renderSourceChips(); loadNews();
+      };
+      box.appendChild(b);
+    });
+  }
+  function renderDifficultyOptions(){
+    const row=$("#diffOptionsRow");
+    const box=$("#diffOptionChips");
+    const mode=state.levelMode||$("#diffModeSel").value||"";
+    state.levelMode=mode;
+    if(!mode){
+      row.classList.remove("on");
+      box.innerHTML="";
+      return;
+    }
+    row.classList.add("on");
+    box.innerHTML="";
+    if(mode==="grade"){
+      GRADE_OPTIONS.forEach(([k,text])=>{
+        const b=document.createElement("button");
+        b.type="button";
+        b.className="chip grade"+(state.grades.has(k)?" on":"");
+        b.textContent=text;
+        b.onclick=()=>{
+          if(state.grades.has(k)) state.grades.delete(k); else state.grades.add(k);
+          renderDifficultyOptions();
+        };
+        box.appendChild(b);
+      });
+    }else{
+      CEFR_LEVELS.forEach(lv=>{
+        const b=document.createElement("button");
+        b.type="button";
+        b.className="chip lvl"+(state.cefr.has(lv)?" on":"");
+        b.textContent=lv;
+        b.onclick=()=>{
+          if(state.cefr.has(lv)&&state.cefr.size<=1){ toast("至少选择一个 CEFR 难度"); return; }
+          if(state.cefr.has(lv)) state.cefr.delete(lv); else state.cefr.add(lv);
+          renderDifficultyOptions();
+        };
+        box.appendChild(b);
+      });
+    }
+  }
+  function selectedLevels(){
+    const set=new Set();
+    if(state.levelMode==="grade"){
+      state.grades.forEach(g=>(GRADE_EXPAND[g]||[]).forEach(l=>set.add(l)));
+    }else if(state.levelMode==="cefr"){
+      state.cefr.forEach(l=>set.add(l));
+    }
+    if(!set.size) set.add("B1");
+    return CEFR_LEVELS.filter(l=>set.has(l));
+  }
+  function renderLevelSwitch(){
+    const box=$("#levelSwitch");
+    const keys=Object.keys(state.articles);
+    if(keys.length<=1){
+      box.innerHTML=""; box.style.display="none"; return;
+    }
+    box.style.display="flex";
+    box.innerHTML="";
+    keys.forEach(lv=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.className="chip lvl"+(state.activeLevel===lv?" on":"");
+      b.textContent=lv;
+      b.onclick=()=>{
+        state.activeLevel=lv;
+        state.article=state.articles[lv];
+        renderArticle(state.article);
+        renderSide(state.article);
+        renderLevelSwitch();
+      };
+      box.appendChild(b);
+    });
+  }
+  function renderNews(){
+    const list=$("#newsList"); list.innerHTML="";
+    $("#poolCount").textContent=state.news.length;
+    if(!state.news.length){
+      const d=document.createElement("div"); d.className="empty"; d.style.width="100%";
+      d.textContent="当前筛选无原文，点击「刷新最新原文」抓取当天新闻。"; list.appendChild(d); return;
+    }
+    state.news.forEach(n=>{
+      const isOn = state.selected && state.selected.id===n.id;
+      const card=document.createElement("div");
+      card.className="newscard"+(isOn?" on":"");
+
+      const head=document.createElement("button"); head.className="nc-head"; head.type="button";
+      const main=document.createElement("div"); main.className="nc-main";
+      const t=document.createElement("div"); t.className="t"; t.textContent=n.title; main.appendChild(t);
+      const m=document.createElement("div"); m.className="m";
+      const lg=document.createElement("span"); lg.className="tag "+(n.language==="zh"?"zh":"en");
+      lg.textContent=n.language==="zh"?"中文":"EN"; m.appendChild(lg);
+      if(n.fullFetched){ const f=document.createElement("span"); f.className="tag full"; f.textContent="已抓全文"; m.appendChild(f); }
+      const sk=document.createElement("span"); sk.className="tag";
+      sk.textContent=n.sourceKindLabel||(n.source||""); m.appendChild(sk);
+      const s=document.createElement("span"); s.textContent=n.source||""; m.appendChild(s);
+      const d=document.createElement("span");
+      d.textContent=n.published?n.published.replace(" GMT","").slice(5,22):""; m.appendChild(d);
+      const wc=document.createElement("span"); wc.textContent=sourceCountLabel(n); m.appendChild(wc);
+      main.appendChild(m);
+      const x=document.createElement("div"); x.className="x"; x.textContent=n.summary||n.rawText||""; main.appendChild(x);
+      head.appendChild(main);
+      card.appendChild(head);
+
+      const actions=document.createElement("div"); actions.className="nc-actions";
+      const open=document.createElement("button"); open.className="btn"; open.type="button"; open.textContent="查看原文链接";
+      open.disabled=!n.url || n.url.startsWith("demo:")||n.url.startsWith("juhe:");
+      open.onclick=(e)=>{ e.stopPropagation();
+        if(n.url && n.url.startsWith("http")) window.open(n.url,"_blank","noopener"); };
+      const gen=document.createElement("button"); gen.className="btn primary"; gen.type="button"; gen.textContent="生成改写文章";
+      gen.onclick=(e)=>{ e.stopPropagation(); state.selected=n; renderNews(); generate(n); };
+      actions.appendChild(open); actions.appendChild(gen);
+      card.appendChild(actions);
+
+      head.onclick=()=>{
+        if(isOn){ state.selected=null; renderNews(); return; }
+        state.selected=n; renderNews();
+        if(!n.fullFetched) loadFull(n);
+      };
+      list.appendChild(card);
+    });
+  }
+  async function loadFull(n){
+    try{
+      const item=await fetchNewsItem(n.id);
+      renderNews();
+      if(item&&item.fullFetched){
+        status("原文全文已载入（"+sourceCountLabel(item)+"），可生成改写。");
+      }else{
+        status("未能抓取完整正文，改写将基于现有摘录（"+sourceCountLabel(item||n)+"）");
+      }
+    }catch(e){
+      status("全文抓取失败："+e.message);
+    }
+  }
+  async function loadNews(){
+    status("正在读取原文池…");
+    try{
+      let path="/api/news"; const q=[];
+      if(state.topic) q.push("topic="+encodeURIComponent(state.topic));
+      if(state.language!=="all") q.push("language="+encodeURIComponent(state.language));
+      if(!state.sources.size){
+        q.push("sources=");
+      }else if(state.sources.size<SOURCE_OPTIONS.length){
+        q.push("sources="+encodeURIComponent([...state.sources].join(",")));
+      }
+      if(q.length) path+="?"+q.join("&");
+      const data=await api(path);
+      state.news=data.items||[];
+      if(!state.news.some(n=>state.selected&&n.id===state.selected.id)){
+        state.selected=null;
+      }
+      renderNews();
+      if(!state.news.length) status("当前筛选无原文，请刷新或切换筛选。");
+      else prefetchPoolFullText();
+    }catch(e){ status(e.message); }
+  }
+  function refreshScopeLabel(){
+    const src=SOURCE_OPTIONS.filter(([k])=>state.sources.has(k)).map(([,l])=>l);
+    const top=TOPICS.find(([k])=>k===state.topic);
+    const parts=[];
+    if(top) parts.push("话题："+top[1]);
+    if(state.language!=="all") parts.push(state.language==="zh"?"语言：中文":"语言：英文");
+    if(!src.length) parts.push("来源：未选");
+    else if(src.length<SOURCE_OPTIONS.length) parts.push("来源："+src.join("、"));
+    else parts.push("来源：全部");
+    return parts.length?parts.join(" · "):"当前筛选条件";
+  }
+  async function refresh(){
+    if(!state.topic){ toast("请先选择一个话题，再刷新该话题原文"); return; }
+    if(!state.sources.size){ toast("请至少选择一个新闻来源"); return; }
+    const btn=$("#refreshBtn"); btn.disabled=true; btn.textContent="抓取中…";
+    const body={topic:state.topic, language:state.language};
+    if(state.sources.size<SOURCE_OPTIONS.length) body.sources=[...state.sources];
+    status("正在按筛选抓取（"+refreshScopeLabel()+"）…");
+    try{
+      const r=await api("/api/refresh",{method:"POST",body});
+      const ok=(r.stats||[]).filter(s=>s.ok).map(s=>s.source).join("、");
+      const bad=(r.stats||[]).filter(s=>s.error);
+      let msg="新增 "+r.added+" 条原文"+(ok?"（"+ok+"）":"");
+      if(bad.length) msg+="；未成功："+bad.map(s=>s.source+(s.error?("："+s.error):"")).join("；");
+      toast(msg);
+      state.selected=null; state.article=null; state.articles={}; renderLevelSwitch(); setResultVisible(false);
+      await loadNews();
+    }catch(e){ status(e.message); }
+    finally{ btn.disabled=false; btn.textContent="按筛选刷新"; }
+  }
+
+  async function generate(news){
+    const target = news || state.selected;
+    if(!target){ toast("请先从原文池选择一条新闻"); return; }
+    if(!state.levelMode){
+      toast("请先在「改写难度」中选择按年级或按 CEFR"); return;
+    }
+    if(state.levelMode==="grade"&&!state.grades.size){
+      toast("请至少选择一个年级"); return;
+    }
+    state.selected=target;
+    if(!target.fullFetched){
+      status("正在抓取原文全文（改写将基于全文）…");
+      try{
+        await fetchNewsItem(target.id);
+        target=state.news.find(x=>String(x.id)===String(target.id))||state.selected||target;
+        renderNews();
+      }catch(e){
+        toast("全文抓取失败，将先用摘录改写："+e.message);
+      }
+    }
+    const levels=selectedLevels();
+    status(levels.length>1
+      ? ("正在生成 "+levels.length+" 个难度版本（"+levels.join("、")+"）…")
+      : "正在生成改写…（AI 模式可能需要十几秒）");
+    let btn=null, old="";
+    if(news){ btn=[...document.querySelectorAll("#newsList .newscard .nc-actions .btn.primary")]
+                 .find(b=>b.closest(".newscard")?.querySelector(".t")?.textContent===news.title); }
+    if(btn){ old=btn.textContent; btn.disabled=true; btn.textContent="生成中…"; }
+    const length=Number($("#lengthSel").value);
+  const articles={}; let lastNote="";
+    try{
+      for(let i=0;i<levels.length;i++){
+        const lv=levels[i];
+        if(levels.length>1) status("正在生成 "+lv+"（"+(i+1)+"/"+levels.length+"）…");
+        const data=await api("/api/rewrite",{method:"POST",body:{
+          newsId:target.id, level:lv, length, explainLang:state.explainLang
+        }});
+        if(data.ok===false){
+          toast((data.error||"生成失败")+" · "+lv);
+          continue;
+        }
+        articles[lv]=data;
+        lastNote=data.note||"";
+        patchNewsFromRewrite(data, target.id);
+      }
+      const done=Object.keys(articles);
+      if(!done.length){
+        status("全部难度生成失败，请检查 AI 配置或重试。");
+        return;
+      }
+      state.articles=articles;
+      state.activeLevel=done[0];
+      state.article=articles[state.activeLevel];
+      setResultVisible(true);
+      renderArticle(state.article); renderSide(state.article);
+      renderLevelSwitch();
+      $("#aiBadge").style.display = state.article.usedAI?"inline-block":"none";
+      const sum=done.map(l=>l+":"+articles[l].wordCount+"词").join(" · ");
+      status(lastNote || ("已生成 "+sum+"（可点击上方难度 Chip 切换版本）"));
+      toast(done.length>1?("已生成 "+done.length+" 个难度版本"):("改写已生成："+state.article.wordCount+" 词"));
+    }catch(e){ status(e.message); }
+    finally{ if(btn){ btn.disabled=false; btn.textContent=old; } }
+  }
+
+  function escapeHtmlHighlight(text, words){
+    let safe=esc(text);
+    const uniq=[...new Set(words.filter(w=>w&&w.length>1))].sort((a,b)=>b.length-a.length);
+    if(!uniq.length) return safe;
+    const re=new RegExp("\\b("+uniq.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")\\b","gi");
+    return safe.replace(re,(m)=>'<span class="hl" title="重点词汇">'+m+'</span>');
+  }
+  function renderArticle(a){
+    $("#artTitle").textContent=a.title||"";
+    const pub=a.published?a.published.replace(" GMT","").slice(0,22):"";
+    $("#artMeta").textContent=[a.topicLabel,a.source,pub,a.wordCount+" words",a.level].filter(Boolean).join(" · ");
+    $("#levelBadge").textContent=a.level; $("#countBadge").textContent=a.wordCount+" words";
+    updateDownloadAudioBtn();
+    $("#originBadge").textContent=a.origin==="rss"?"最新原文改写":(a.origin==="seed"?"内置精选":"示例原文");
+    const body=$("#artBody"); body.innerHTML="";
+    (a.paragraphs||[]).forEach(p=>{
+      const el=document.createElement("p");
+      el.innerHTML=escapeHtmlHighlight(p.en||"",a.highlights||[]); body.appendChild(el);
+    });
+    const tb=$("#transBody"); tb.innerHTML="";
+    if(a.translationAvailable){
+      (a.paragraphs||[]).forEach(p=>{
+        if(!p.zh) return; const el=document.createElement("p"); el.textContent=p.zh; tb.appendChild(el);
+      });
+    }else{
+      const el=document.createElement("p"); el.textContent="（本版本暂无逐段对照译文）"; tb.appendChild(el);
+    }
+    $("#transBlock").classList.toggle("on",$("#transToggle").checked);
+  }
+  function renderSide(a){
+    const vl=$("#vocabList"); vl.innerHTML="";
+    (a.vocab||[]).forEach(v=>{
+      const d=document.createElement("div"); d.className="vitem";
+      const w=document.createElement("div"); w.className="vw"; w.textContent=v.word;
+      if(v.ip){ const ip=document.createElement("span"); ip.className="ip"; ip.textContent=v.ip; w.appendChild(ip); }
+      if(v.level){ const lv=document.createElement("span"); lv.className="lv"; lv.textContent=v.level; w.appendChild(lv); }
+      d.appendChild(w);
+      if(v.pos){ const p=document.createElement("div"); p.className="mini"; p.textContent=v.pos; d.appendChild(p); }
+      const def=document.createElement("div"); def.className="vd";
+      def.textContent=state.explainLang==="zh" ? (v.zh||v.en) : (v.en||v.zh); d.appendChild(def);
+      vl.appendChild(d);
+    });
+    if(!(a.vocab||[]).length) vl.textContent="本版本暂无重点词汇";
+    const pl=$("#phraseList"); pl.innerHTML="";
+    (a.phrases||[]).forEach(p=>{
+      const d=document.createElement("div"); d.className="vitem";
+      const h=document.createElement("div"); h.className="phr"; h.textContent=p.phrase; d.appendChild(h);
+      const m=document.createElement("div"); m.className="vd";
+      m.textContent=state.explainLang==="zh" ? p.zh : p.en; d.appendChild(m); pl.appendChild(d);
+    });
+    const ol=$("#outlineList"); ol.innerHTML="";
+    (a.outline||[]).forEach(o=>{
+      const li=document.createElement("li"); li.textContent=o.en||"";
+      if(o.zh){ const z=document.createElement("div"); z.className="zh"; z.textContent=o.zh; li.appendChild(z); }
+      ol.appendChild(li);
+    });
+  }
+
+  function loadVoices(){
+    api("/api/voices").then(d=>{
+      const sel=$("#voiceSel"); const voices=d.voices||[];
+      const saved=localStorage.getItem(VOICE_KEY)||"";
+      sel.innerHTML="";
+      const def=document.createElement("option"); def.value=""; def.textContent="默认（en-US-AriaNeural）"; sel.appendChild(def);
+      voices.forEach(v=>{
+        const o=document.createElement("option"); o.value=v.name;
+        o.textContent=v.name+" ("+v.locale+")"; sel.appendChild(o);
+      });
+      sel.value = saved && voices.some(v=>v.name===saved) ? saved : "";
+      state.voice=sel.value;
+      if(!voices.length) sel.innerHTML='<option value="">音色列表加载失败</option>';
+    }).catch(()=>{});
+  }
+  function stopAudio(){
+    if(state.audio){ try{state.audio.pause();}catch(e){} state.audio=null; }
+    $("#speakBtn").textContent="朗读";
+  }
+  async function fetchTtsBlob(text){
+    const r=await fetch("/api/tts",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text, voice:state.voice||"en-US-AriaNeural"})});
+    const ct=(r.headers.get("content-type")||"").toLowerCase();
+    if(!r.ok||!ct.includes("audio")){
+      let msg="语音合成失败";
+      try{ const j=await r.json(); if(j.error) msg=j.error; }catch(_){}
+      throw new Error(msg);
+    }
+    const blob=await r.blob();
+    if(!blob.size) throw new Error("语音文件为空");
+    return blob;
+  }
+  function blobToBase64(blob){
+    return new Promise((resolve,reject)=>{
+      const fr=new FileReader();
+      fr.onload=()=>resolve(String(fr.result).split(",")[1]||"");
+      fr.onerror=reject;
+      fr.readAsDataURL(blob);
+    });
+  }
+  function articleSpeakText(a){
+    return (a.paragraphs||[]).map(p=>p.en).join(" ");
+  }
+  function speakWithBrowser(text, btn){
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="en-US";
+    const voices=speechSynthesis.getVoices();
+  const pick=state.voice&&voices.find(v=>v.name.includes(state.voice.split("-").pop()))||voices.find(v=>v.lang.startsWith("en"));
+    if(pick) u.voice=pick;
+    u.onend=()=>{btn.textContent="朗读";};
+    speechSynthesis.speak(u);
+    btn.textContent="停止";
+    toast("Edge TTS 不可用，已改用浏览器朗读");
+  }
+  async function speak(){
+    const a=state.article; if(!a) return;
+    if(state.audio){ stopAudio(); return; }
+    if(typeof speechSynthesis!=="undefined"&&speechSynthesis.speaking){
+      speechSynthesis.cancel(); $("#speakBtn").textContent="朗读"; return;
+    }
+    const text=articleSpeakText(a);
+    if(!text){ toast("暂无可朗读内容"); return; }
+    const btn=$("#speakBtn"); btn.disabled=true; btn.textContent="合成中…";
+    try{
+      const blob=await fetchTtsBlob(text);
+      const url=URL.createObjectURL(blob);
+      const audio=new Audio(url); state.audio=audio;
+      audio.onended=()=>{ stopAudio(); URL.revokeObjectURL(url); };
+      audio.onerror=()=>{ stopAudio(); URL.revokeObjectURL(url);
+        if(typeof speechSynthesis!=="undefined") speakWithBrowser(text, btn);
+        else toast("音频播放失败"); };
+      await audio.play();
+      btn.textContent="停止";
+    }catch(e){
+      if(typeof speechSynthesis!=="undefined") speakWithBrowser(text, btn);
+      else toast(e.message);
+      if(!speechSynthesis) btn.textContent="朗读";
+    }
+    finally{ btn.disabled=false; }
+  }
+  async function downloadAudio(){
+    const a=state.article; if(!a){ toast("请先生成文章"); return; }
+    const text=articleSpeakText(a); if(!text){ toast("暂无可合成内容"); return; }
+    const btn=$("#downloadAudioBtn"); btn.disabled=true; const old=btn.textContent; btn.textContent="合成中…";
+    try{
+      const blob=await fetchTtsBlob(text);
+      const b64=await blobToBase64(blob);
+      const key=audioCacheKey();
+      state.audioCache[key]={base64:b64, mime:blob.type||"audio/mpeg"};
+      const title=($("#artTitle").innerText.trim()||a.title||"article").replace(/[\\/:*?"<>|]/g,"_");
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=url; link.download=title+"-"+(a.level||"read")+".mp3";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),2000);
+      updateDownloadAudioBtn();
+      toast("音频已下载；导出 HTML 将直接嵌入");
+    }catch(e){
+      toast(e.message||"下载失败");
+    }finally{ btn.disabled=false; if(btn.textContent==="合成中…") btn.textContent=old; updateDownloadAudioBtn(); }
+  }
+
+  function toggleEdit(){
+    state.editing=!state.editing;
+    ["#artTitle","#artBody"].forEach(s=>$(s).contentEditable=state.editing?"true":"false");
+    $("#editBtn").textContent=state.editing?"完成编辑":"编辑";
+    toast(state.editing?"已进入编辑模式，可直接修改标题与正文":"编辑已结束");
+  }
+
+  function exportHtml(){
+    const a=state.article; if(!a){ toast("请先生成文章"); return; }
+    const title=$("#artTitle").innerText.trim()||a.title;
+    const articleHtml=$("#artBody").innerHTML;
+    const transHtml=$("#transBody").innerHTML;
+    const showTrans=$("#transToggle").checked?" on":"";
+    const tag=(cls,val)=> val?'<span class="'+cls+'">'+esc(val)+'</span>':'';
+    const vocab=(a.vocab||[]).map(v=>'<li><b>'+esc(v.word)+'</b> '+tag('ip',v.ip)+' '+tag('lv',v.level)+'<div>'+esc(state.explainLang==="zh"?(v.zh||v.en):(v.en||v.zh))+'</div></li>').join("");
+    const phrases=(a.phrases||[]).map(p=>'<li><b>'+esc(p.phrase)+'</b><div>'+esc(state.explainLang==="zh"?p.zh:p.en)+'</div></li>').join("");
+    const outline=(a.outline||[]).map(o=>'<li>'+esc(o.en)+(o.zh?'<div class="zh">'+esc(o.zh)+'</div>':'')+'</li>').join("");
+    const pub=a.published?a.published.replace(" GMT","").slice(0,22):"";
+    const meta=[a.topicLabel,a.source,pub,a.wordCount+" words",a.level].filter(Boolean).join(" · ");
+    const embedded=state.audioCache[audioCacheKey()];
+    const audioBar=embedded
+      ?'<audio id="embAudio" preload="auto" src="data:'+esc(embedded.mime||"audio/mpeg")+";base64,"+embedded.base64+'"></audio><button id="speak">朗读</button>'
+      :'<select id="voice" title="朗读音色"><option value="">浏览器默认音色</option></select><button id="speak">朗读</button>';
+    const audioScript=embedded
+      ?`var btn=document.getElementById("speak"),aud=document.getElementById("embAudio");
+ btn.onclick=function(){if(!aud)return;if(!aud.paused){aud.pause();aud.currentTime=0;btn.textContent="朗读";return}
+ aud.play().then(function(){btn.textContent="停止"}).catch(function(){alert("无法播放嵌入音频")});
+ aud.onended=function(){btn.textContent="朗读"};};`
+      :`(function(){
+ var KEY="ewr_voice_uri",sel=document.getElementById("voice"),btn=document.getElementById("speak");
+ function voices(){
+  if(!("speechSynthesis" in window))return;
+  var vs=speechSynthesis.getVoices().filter(function(v){return /^en/i.test(v.lang)});
+  var saved=localStorage.getItem(KEY)||"";
+  sel.innerHTML="";var d=document.createElement("option");d.value="";d.textContent="浏览器默认音色";sel.appendChild(d);
+  vs.forEach(function(v){var o=document.createElement("option");o.value=v.voiceURI;o.textContent=v.name+" ("+v.lang+")";sel.appendChild(o)});
+  if(saved&&vs.some(function(v){return v.voiceURI===saved}))sel.value=saved;
+ }
+ voices();
+ if("speechSynthesis" in window&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=voices;
+ sel.onchange=function(){localStorage.setItem(KEY,sel.value)};
+ btn.onclick=function(){
+  if(!("speechSynthesis" in window)){alert("当前浏览器不支持语音合成");return}
+  if(speechSynthesis.speaking){speechSynthesis.cancel();btn.textContent="朗读";return}
+  var text=Array.prototype.map.call(document.querySelectorAll("#body p"),function(p){return p.innerText}).join(" ");
+  var u=new SpeechSynthesisUtterance(text);u.lang="en-GB";u.rate=.95;
+  var v=speechSynthesis.getVoices().filter(function(x){return x.voiceURI===sel.value})[0];
+  if(v){u.voice=v;u.lang=v.lang}
+  u.onend=function(){btn.textContent="朗读"};speechSynthesis.speak(u);btn.textContent="停止";
+ };
+})();`;
+    const doc=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>
+:root{--hl:#fff2b8;--line:#e4e8f0;--brand:#1f5fbf;--ink:#1e2430;--muted:#6b7280}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+ background:linear-gradient(135deg,#eaf1fb 0%,#f5f7fb 45%,#fdf6e9 100%);background-attachment:fixed;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+ background-image:radial-gradient(#c9d8ee 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 60px;position:relative}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;padding:12px 16px;border-radius:14px;
+ background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.9);box-shadow:0 4px 18px rgba(30,50,90,.08)}
+button,select{font:inherit;border:1px solid #cfd7e5;background:#fff;border-radius:9px;padding:8px 14px;min-height:40px;cursor:pointer;color:#334155}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.badge{font-size:12px;background:#e8f0ff;color:var(--brand);border-radius:999px;padding:3px 10px;font-weight:600}
+.badge.grey{background:#eef2f8;color:#52627c}
+.sheet{background:#fffdf8;border:1px solid #e9e2d2;border-radius:18px;padding:26px 28px;box-shadow:0 14px 42px rgba(35,50,80,.13),0 2px 6px rgba(35,50,80,.06)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr);gap:24px;align-items:start}
+.paper{padding-right:22px;border-right:1px dashed #e2d9c6}
+h1{font-family:Georgia,serif;font-size:28px;line-height:1.3;margin:0 0 8px;color:#182033}
+.meta{color:var(--muted);font-size:12.5px;margin-bottom:20px}
+#body p{font-family:Georgia,serif;font-size:17px;line-height:1.9;margin:0 0 15px;color:#243044}
+.hl{background:var(--hl);border-bottom:2px solid #e0a800;border-radius:3px;padding:0 1px}
+.side{background:linear-gradient(180deg,#ffffff,#fbfcff);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 3px 14px rgba(30,50,90,.05)}
+.side h2{font-size:14px;margin:0 0 10px;color:#334155}
+.side ul,.side ol{list-style:none;padding:0;margin:0 0 22px}
+.side li{border-bottom:1px solid #eef1f6;padding:9px 0;font-size:13.5px;line-height:1.6}
+.side li:last-child{border-bottom:0}
+.side .ip{color:var(--muted);font-size:12px;margin-left:6px}.side .lv{font-size:10px;color:#d97706;border:1px solid #f0d6a8;border-radius:4px;padding:0 4px;margin-left:6px}
+.side li div{color:#4b5563;font-size:12.5px}.side .zh{color:#0f8a6a}
+.trans{border-top:1px dashed #ddd;margin-top:22px;padding-top:18px;display:none}.trans.on{display:block}
+.trans h3{font-size:13px;color:var(--muted);margin:0 0 10px}.trans p{color:#4b5563;font-size:15px;line-height:1.9;margin:0 0 10px}
+.note{font-size:11.5px;color:#9aa3b2;margin-top:14px;text-align:center}
+@media(max-width:880px){.grid{grid-template-columns:1fr}.paper{padding-right:0;border-right:0;border-bottom:1px dashed #e2d9c6;padding-bottom:18px}}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ html,body{background:#fff!important;background-image:none!important}
+ body:before{display:none}
+ body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .wrap{max-width:none;padding:0}
+ .bar{display:none!important}
+ .sheet{box-shadow:none;border:0;border-radius:0;padding:0;background:#fff}
+ .grid{grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr);gap:18px}
+ .paper,.side{break-inside:avoid;page-break-inside:avoid}
+ .hl{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head><body><div class="wrap">
+<div class="bar">
+ <span class="badge">${esc(a.level)}</span><span class="badge grey">${a.wordCount} words</span><span class="badge grey">${esc(a.topicLabel)}</span>
+ ${audioBar}<button id="tog">${showTrans?"隐藏译文":"显示译文"}</button>
+ <button class="primary" id="pdf">打印 / 存为 PDF</button><button id="img">导出图片</button>
+</div>
+<div class="sheet"><div class="grid">
+ <div class="paper"><h1>${esc(title)}</h1><div class="meta">${esc(meta)}</div>
+ <div id="body">${articleHtml}</div><div class="trans${showTrans}" id="trans"><h3>全文参考译文</h3>${transHtml}</div></div>
+ <aside class="side"><h2>重点词汇与短语</h2><ul>${vocab}${phrases}</ul><h2>全文要点 Outline</h2><ol>${outline}</ol></aside>
+</div></div>
+<div class="note">英语时文阅读工作台 · 导出于 ${esc(new Date().toLocaleDateString("zh-CN"))}</div>
+</div>
+<script src="https://cdn.bootcdn.net/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+<script>
+(function(){
+ ${audioScript}
+ document.getElementById("tog").onclick=function(){var t=document.getElementById("trans");t.style.display=t.style.display==="block"?"none":"block"};
+ document.getElementById("pdf").onclick=function(){window.print()};
+ document.getElementById("img").onclick=function(){
+  if(typeof html2canvas!=="function"){alert("图片导出需联网加载渲染组件");return}
+  var node=document.querySelector(".sheet");
+  html2canvas(node,{scale:2,useCORS:true,backgroundColor:null}).then(function(c){
+   var a=document.createElement("a");a.download="article.png";a.href=c.toDataURL("image/png");a.click();
+  });
+ };
+})();
+<\/script></body></html>`;
+    const blob=new Blob([doc],{type:"text/html;charset=utf-8"});
+    const url=URL.createObjectURL(blob); const link=document.createElement("a");
+    link.href=url; link.download=(title.replace(/[\\/:*?"<>|]/g,"_")||"article")+".html";
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    toast(embedded?"已导出 HTML（已嵌入下载的音频）":"已导出独立 HTML（未下载音频时将使用浏览器朗读）");
+  }
+
+  $("#diffModeSel").onchange=(e)=>{
+    state.levelMode=e.target.value;
+    renderDifficultyOptions();
+  };
+  $("#refreshBtn").onclick=refresh;
+  $("#speakBtn").onclick=speak;
+  $("#downloadAudioBtn").onclick=downloadAudio;
+  $("#editBtn").onclick=toggleEdit;
+  $("#exportBtn").onclick=exportHtml;
+  $("#transToggle").onchange=()=>{ $("#transBlock").classList.toggle("on",$("#transToggle").checked); };
+  $("#langSw").onclick=(e)=>{
+    const b=e.target.closest("button"); if(!b) return;
+    state.explainLang=b.dataset.lang;
+    [...$("#langSw").children].forEach(x=>x.classList.toggle("on",x===b));
+    if(state.article) renderSide(state.article);
+  };
+  $("#voiceSel").onchange=(e)=>{ state.voice=e.target.value; localStorage.setItem(VOICE_KEY,state.voice); toast("音色已保存"); };
+
+  $("#aiBtn").onclick=openAI;
+  $("#aiClose").onclick=closeAI;
+  $("#aiCancel").onclick=closeAI;
+  $("#aiSave").onclick=saveAI;
+  $("#aiTest").onclick=testAI;
+  $("#aiMask").onclick=(e)=>{ if(e.target===$("#aiMask")) closeAI(); };
+
+  renderTopics(); renderLanguages(); renderSourceChips(); renderDifficultyOptions();
+  setResultVisible(false);
+  loadConfig(); loadVoices(); loadNews();
+})();
+</script>
+</body>
+</html>
